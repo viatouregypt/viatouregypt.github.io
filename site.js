@@ -46,30 +46,52 @@
     var totalEl = document.getElementById('bkTotal');
     var waEl = document.getElementById('bkWa');
     var radios = [].slice.call(book.querySelectorAll('input[name="bk-option"]'));
+    var tiers = [].slice.call(book.querySelectorAll('.bk-option[data-tier]'));
     var tourName = book.getAttribute('data-tour') || '';
-    var baseWa = book.getAttribute('data-wa') || '';
+    var mode = book.getAttribute('data-mode') || 'flat';
+    var single = parseInt(book.getAttribute('data-single'), 10) || 0;
+    var multi = parseInt(book.getAttribute('data-multi'), 10) || single;
 
-    function chosen() {
-        var r = radios.filter(function (x) { return x.checked; })[0];
-        if (!r) return null;
-        return { label: r.parentNode.querySelector('span').textContent.trim(), p1: +r.getAttribute('data-p1'), p2: +r.getAttribute('data-p2') };
-    }
     function money(n) { return '$' + n.toLocaleString('en-US'); }
+    function rowPrice(el, p1, p2, n) {
+        if (!el) return;
+        el.textContent = money(n >= 2 ? (p2 || p1) : p1);
+    }
+    function rate(n) {
+        /* one traveller pays the single rate; two or more pay the per-person rate */
+        if (mode === 'choice') {
+            var r = radios.filter(function (x) { return x.checked; })[0] || radios[0];
+            if (!r) return null;
+            var p1 = parseInt(r.getAttribute('data-p1'), 10) || 0;
+            var p2 = parseInt(r.getAttribute('data-p2'), 10) || p1;
+            var name = r.parentNode.querySelector('.opt-name');
+            return { unit: n >= 2 ? p2 : p1, label: name ? name.textContent.trim() : '' };
+        }
+        return { unit: n >= 2 ? multi : single, label: n >= 2 ? '2 travellers or more, per person' : 'Single traveller' };
+    }
 
     function update() {
         var n = parseInt(peopleEl.value, 10) || 1;
-        var c = chosen();
-        var unit = c ? (n >= 2 ? c.p2 : c.p1) : null;
-        if (!unit) {
-            var rows = [].slice.call(book.querySelectorAll('.bk-price'));
-            unit = rows.length ? parseInt(rows[0].textContent.replace(/[^0-9]/g, ''), 10) : null;
+        if (tiers.length) {
+            tiers.forEach(function (row) {
+                var isMulti = row.getAttribute('data-tier') === '2';
+                row.hidden = isMulti && n < 2;
+                if (isMulti === (n >= 2)) row.classList.add('is-on');
+                else row.classList.remove('is-on');
+            });
         }
-        if (unit && totalEl) totalEl.textContent = n > 10 ? 'Ask us' : money(unit * n);
+        radios.forEach(function (r) {
+            rowPrice(r.parentNode.querySelector('.opt-price'),
+                parseInt(r.getAttribute('data-p1'), 10) || 0,
+                parseInt(r.getAttribute('data-p2'), 10) || 0, n);
+        });
+        var c = rate(n);
+        if (c && totalEl) totalEl.textContent = n > 10 ? 'Ask us' : money(c.unit * n);
         var lines = ['Hello Via Tour Egypt, I would like to book ' + tourName + '.'];
         if (dateEl.value) lines.push('Date: ' + dateEl.value);
         lines.push('People: ' + (n > 10 ? 'more than 10' : n));
-        if (c) lines.push('Option: ' + c.label);
-        if (unit && n <= 10) lines.push('Estimated total: ' + money(unit * n));
+        if (c && c.label) lines.push((mode === 'choice' ? 'Option: ' : 'Price: ') + c.label);
+        if (c && n <= 10) lines.push('Estimated total: ' + money(c.unit * n));
         lines.push('Please confirm availability.');
         if (waEl) waEl.href = 'https://wa.me/201015252418?text=' + encodeURIComponent(lines.join('\n'));
     }

@@ -726,6 +726,11 @@ p { margin: 0; }
 .bk-field .bk-option:has(input:checked) { border-color: var(--navy); background: #fff; }
 .bk-field .bk-option input { accent-color: var(--navy); width: 15px; height: 15px; flex: 0 0 auto; margin: 0; padding: 0; }
 .bk-field .bk-option .opt-price { margin-left: auto; font-weight: 600; }
+.bk-field .bk-option[hidden] { display: none; }
+.bk-field .bk-option.is-on { border-color: var(--navy); background: #fff; }
+.bk-tiers .bk-option { cursor: default; }
+.bk-tiers .opt-name { display: flex; flex-direction: column; gap: 1px; }
+.bk-tiers .opt-note { font-style: normal; font-size: 11.5px; color: var(--muted); }
 .bk-total { background: var(--cream); border-radius: 9px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; margin: 14px 0 4px; }
 .bk-total span { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .bk-total strong { font-size: 19px; color: var(--navy); }
