@@ -113,6 +113,10 @@ p { margin: 0; }
     transition: background .25s;
 }
 .nav-cta:hover { background: #17314c; }
+.nav-toggle {
+    position: absolute; width: 1px; height: 1px;
+    opacity: 0; pointer-events: none;
+}
 .nav-burger {
     display: none;
     margin-left: auto;
@@ -150,16 +154,48 @@ p { margin: 0; }
 .site-nav.nav-float .nav-links a:hover { background: rgba(255, 255, 255, .14); }
 .site-nav.nav-float .nav-links a.is-current { background: rgba(255, 255, 255, .18); }
 .site-nav.nav-float .nav-cta { background: rgba(255, 255, 255, .96); color: var(--navy); }
-.site-nav.nav-float.is-stuck {
-    background: var(--white);
-    border-color: var(--line);
-    box-shadow: 0 6px 20px rgba(11, 31, 51, .06);
+/* the header turns solid as the page scrolls — CSS only, no script */
+@keyframes vt-nav-solid {
+    from { background-color: rgba(255, 255, 255, 0); border-color: rgba(255, 255, 255, 0); box-shadow: 0 0 0 rgba(11, 31, 51, 0); }
+    to { background-color: #fff; border-color: var(--line); box-shadow: 0 6px 20px rgba(11, 31, 51, .06); }
 }
-.site-nav.nav-float.is-stuck .nav-brand,
-.site-nav.nav-float.is-stuck .nav-links a { color: var(--navy); }
-.site-nav.nav-float.is-stuck .nav-links a:hover { background: #f2f0ea; }
-.site-nav.nav-float.is-stuck .nav-links a.is-current { background: #efedE6; }
-.site-nav.nav-float.is-stuck .nav-cta { background: var(--navy); color: #fff; }
+@keyframes vt-nav-ink { from { color: #fff; } to { color: var(--navy); } }
+@keyframes vt-nav-pill { from { background-color: rgba(255, 255, 255, .18); } to { background-color: #efedE6; } }
+@keyframes vt-nav-cta {
+    from { background-color: rgba(255, 255, 255, .96); color: var(--navy); }
+    to { background-color: var(--navy); color: #fff; }
+}
+@supports (animation-timeline: scroll()) {
+    .site-nav.nav-float {
+        animation: vt-nav-solid linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 90px;
+    }
+    .site-nav.nav-float .nav-brand,
+    .site-nav.nav-float .nav-links a {
+        animation: vt-nav-ink linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 90px;
+    }
+    .site-nav.nav-float .nav-links a.is-current {
+        animation: vt-nav-pill linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 90px;
+    }
+    .site-nav.nav-float .nav-cta {
+        animation: vt-nav-cta linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 90px;
+    }
+}
+/* browsers without scroll-driven animation: keep the header solid so it always reads */
+@supports not (animation-timeline: scroll()) {
+    .site-nav.nav-float { background: #fff; border-color: var(--line); }
+    .site-nav.nav-float .nav-brand,
+    .site-nav.nav-float .nav-links a { color: var(--navy); }
+    .site-nav.nav-float .nav-links a.is-current { background: #efedE6; }
+    .site-nav.nav-float .nav-cta { background: var(--navy); color: #fff; }
+}
 
 /* ---------------- home hero ---------------- */
 .hero {
@@ -777,22 +813,39 @@ p { margin: 0; }
 .lb-prev { left: 18px; top: 50%; transform: translateY(-50%); }
 .lb-next { right: 18px; top: 50%; transform: translateY(-50%); }
 
-/* ---------------- motion ---------------- */
-html.js [data-reveal] { opacity: 0; transform: translateY(22px); }
-html.js [data-reveal].is-in {
-    opacity: 1; transform: none;
-    transition: opacity .8s var(--ease), transform .8s var(--ease);
-    transition-delay: var(--d, 0ms);
+/* ---------------- motion: pure CSS, works with JavaScript switched off ---------------- */
+@keyframes vt-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes vt-ch { from { opacity: 0; transform: translateY(.42em); } to { opacity: 1; transform: translateY(0); } }
+@keyframes vt-zoom { from { transform: scale(1.07); } to { transform: scale(1); } }
+
+[data-reveal] {
+    animation: vt-rise .85s var(--ease) both;
+    animation-delay: var(--d, 0ms);
 }
-html.js [data-split] .ch { opacity: 0; display: inline-block; transform: translateY(.35em); }
-html.js [data-split].is-in .ch {
-    opacity: 1; transform: none;
-    transition: opacity .5s var(--ease), transform .5s var(--ease);
-    transition-delay: calc(var(--i) * 14ms);
+[data-split] .ch {
+    display: inline-block;
+    animation: vt-ch .62s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 18ms + 100ms);
 }
-html.reveal-safe [data-reveal], html.reveal-safe [data-split] .ch { opacity: 1 !important; transform: none !important; }
+.hero-bg { animation: vt-zoom 1.9s var(--ease) both; }
+
+/* where the browser can, tie the reveals to the scroll position instead of page load */
+@supports (animation-timeline: view()) {
+    [data-reveal] {
+        animation-delay: 0ms;
+        animation-duration: 1ms;
+        animation-timeline: view();
+        animation-range: entry 0% cover 18%;
+    }
+    [data-split]:not(.hero-split) .ch {
+        animation-delay: 0ms;
+        animation-duration: 1ms;
+        animation-timeline: view();
+        animation-range: entry 0% cover 20%;
+    }
+}
 @media (prefers-reduced-motion: reduce) {
-    html.js [data-reveal], html.js [data-split] .ch { opacity: 1 !important; transform: none !important; transition: none !important; }
+    [data-reveal], [data-split] .ch, .hero-bg { animation: none !important; }
     .tour-card, .tour-card-media img, .dest-card img, .gallery-item img { transition: none !important; }
 }
 
@@ -811,14 +864,14 @@ html.reveal-safe [data-reveal], html.reveal-safe [data-split] .ch { opacity: 1 !
     .nav-cta { padding: 10px 16px; font-size: 12.5px; }
     .site-nav-inner { gap: 12px; height: 68px; padding: 0 18px; }
     .nav-brand { font-size: 23px; }
-    .nav-open .nav-links {
+    .nav-toggle:checked ~ .nav-links {
         display: flex; flex-direction: column; align-items: stretch;
         position: absolute; top: 100%; left: 0; right: 0;
         background: #fff; border-bottom: 1px solid var(--line);
         padding: 10px 14px 16px; gap: 2px;
         box-shadow: 0 16px 30px rgba(11, 31, 51, .1);
     }
-    .site-nav.nav-float .nav-open .nav-links a { color: var(--navy); }
+    .site-nav.nav-float .nav-toggle:checked ~ .nav-links a { color: var(--navy) !important; }
     .hero { min-height: 0; }
     .hero-inner { padding: 130px 18px 64px; }
     .hero h1 { font-size: clamp(32px, 8vw, 46px); }
@@ -881,3 +934,10 @@ html.reveal-safe [data-reveal], html.reveal-safe [data-split] .ch { opacity: 1 !
 /* photo strip under a band image */
 .band-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
 .band-strip img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }
+
+/* ---------------- no JavaScript at all: keep the page honest ---------------- */
+@media (scripting: none) {
+    /* the filters and the sort menu cannot work without a script, so do not offer them */
+    .filters, .sort-wrap { display: none; }
+    .listing { grid-template-columns: 1fr; }
+}

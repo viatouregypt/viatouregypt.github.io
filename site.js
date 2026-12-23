@@ -1,64 +1,7 @@
 /* Via Tour Egypt — motion and small interactions (no dependency, works without JS) */
 (function () {
     'use strict';
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var root = document.documentElement;
-
-    /* header: solid once the page scrolls */
-    var nav = document.getElementById('siteNav');
-    if (nav) {
-        var onScroll = function () { nav.classList.toggle('is-stuck', window.scrollY > 40); };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
-    }
-
-    /* mobile menu */
-    var burger = document.getElementById('navBurger');
-    if (burger && nav) {
-        burger.addEventListener('click', function () {
-            var open = nav.classList.toggle('nav-open');
-            burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-    }
-
-    /* split headings into characters for the letter reveal */
-    var splits = [].slice.call(document.querySelectorAll('[data-split]'));
-    splits.forEach(function (el) {
-        var walk = function (node) {
-            [].slice.call(node.childNodes).forEach(function (child) {
-                if (child.nodeType === 3) {
-                    var frag = document.createDocumentFragment();
-                    child.nodeValue.split('').forEach(function (ch) {
-                        if (ch === ' ') { frag.appendChild(document.createTextNode(' ')); return; }
-                        var s = document.createElement('span');
-                        s.className = 'ch';
-                        s.textContent = ch;
-                        frag.appendChild(s);
-                    });
-                    node.replaceChild(frag, child);
-                } else if (child.nodeType === 1) {
-                    walk(child);
-                }
-            });
-        };
-        walk(el);
-        [].slice.call(el.querySelectorAll('.ch')).forEach(function (c, i) {
-            c.style.setProperty('--i', i);
-        });
-    });
-
-    /* reveal on scroll */
-    var items = [].slice.call(document.querySelectorAll('[data-reveal], [data-split]'));
-    if (!('IntersectionObserver' in window) || reduce) {
-        items.forEach(function (el) { el.classList.add('is-in'); });
-    } else {
-        var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (e) {
-                if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-            });
-        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-        items.forEach(function (el) { io.observe(el); });
-    }
 
     /* photo lightbox */
     var shots = [].slice.call(document.querySelectorAll('[data-lb]'));
